@@ -1,0 +1,120 @@
+{
+  "_comment": "MemberRewards — фиксированная реф-ссылка Олега (свой формат кодов). Витрина Crownville Corp (entry5): карточки проектов. link — шаблон, {ref} = TG id пригласителя (иначе <ADMIN_TG_ID>). category: ours | partners (раздел «Партнёры» появится сам, когда будет хоть один партнёр). desc — одна строка. featured: true — большой баннер «Начни здесь» (один). poster — путь без суффикса: нужны файлы <poster>-640.webp и <poster>-1280.webp (16:9); icon — запасная картинка. После правки: python3 make_index.py и пересборка образа (без пересборки витрина перерисует карточки из этого файла сама).",
+  "sections": [
+    {
+      "id": "ours",
+      "title": "Наши проекты"
+    },
+    {
+      "id": "partners",
+      "title": "Партнёры"
+    }
+  ],
+  "apps": [
+    {
+      "id": "basilisk",
+      "name": "Basilisk",
+      "desc": "Выращивай василисков, собирай драгоценные яйца и забирай награды в CROWN.",
+      "icon": "assets/apps/basilisk.webp",
+      "poster": "assets/v5/p-basilisk",
+      "link": "https://t.me/BasiliskCrownvilleBot?start=ref_{ref}",
+      "category": "ours",
+      "featured": true,
+      "tag": "Начни здесь",
+      "points": [
+        "Играй прямо в Telegram",
+        "Яйца, дробилка и рынок",
+        "Награды в токене CROWN"
+      ],
+      "direct": "https://t.me/BasiliskCrownvilleBot?startapp=ref_{ref}"
+    },
+    {
+      "id": "crownville",
+      "kind": "Игра",
+      "name": "Crownville",
+      "desc": "Строй королевство и веди армию",
+      "icon": "assets/apps/crownville.webp",
+      "poster": "assets/v5/p-crownville",
+      "link": "https://t.me/Crownvillebot?start=ref_{ref}",
+      "category": "ours",
+      "direct": "https://t.me/Crownvillebot?startapp=ref_{ref}"
+    },
+    {
+      "id": "lands",
+      "kind": "Игра",
+      "name": "Новые Земли",
+      "desc": "Открытый мир для исследований",
+      "icon": "assets/apps/lands.webp",
+      "poster": "assets/v5/p-lands",
+      "link": "https://t.me/NewCrownLandsBot?start=ref_{ref}",
+      "category": "ours",
+      "direct": "https://t.me/NewCrownLandsBot?startapp=ref_{ref}"
+    },
+    {
+      "id": "vidik",
+      "kind": "Скоро",
+      "name": "CROWN Видик",
+      "desc": "ИИ‑кино в Telegram: фильмы и сериалы",
+      "icon": "assets/v5/p-vidik-640.webp",
+      "poster": "assets/v5/p-vidik",
+      "link": "https://t.me/CrownVideoAI_Bot?start=r{ref}",
+      "category": "ours"
+    },
+    {
+      "id": "miner",
+      "kind": "Майнинг",
+      "name": "Crown Miner",
+      "desc": "Майнинг токена CROWN",
+      "icon": "assets/apps/miner.webp",
+      "poster": "assets/v5/p-miner",
+      "link": "https://t.me/CrownMinerBot?start=ref{ref}",
+      "category": "ours",
+      "direct": "https://t.me/CrownMinerBot?startapp=ref{ref}"
+    },
+    {
+      "id": "cards",
+      "kind": "Игра",
+      "name": "Crown Cards",
+      "desc": "Карточные дуэли и NFT‑колода",
+      "icon": "assets/apps/cards.webp",
+      "poster": "assets/v5/p-cards",
+      "link": "https://t.me/CrownCards_game?startapp=r{ref}",
+      "category": "ours"
+    },
+    {
+      "id": "heart",
+      "kind": "Сервис",
+      "name": "Touch My Heart",
+      "desc": "Открытки и подарки близким",
+      "icon": "assets/apps/heart.webp",
+      "poster": "assets/v5/p-heart",
+      "link": "https://t.me/touchmyheart_app?start=ref_{ref}",
+      "category": "ours",
+      "direct": "https://t.me/touchmyheart_app?startapp=ref_{ref}"
+    },
+    {
+      "id": "noobgems",
+      "kind": "Маркет",
+      "name": "NoobGems",
+      "desc": "NFT‑маркет экосистемы",
+      "icon": "assets/apps/noobgems.webp",
+      "poster": "assets/v5/p-noobgems",
+      "link": "https://t.me/noobgems_bot",
+      "category": "ours",
+      "direct": "https://t.me/noobgems_bot?startapp"
+    },
+    {
+      "id": "memberrewards",
+      "kind": "Сервис",
+      "name": "MemberRewards",
+      "desc": "Задания в Telegram с наградами в TON",
+      "icon": "assets/v5/p-memberrewards-640.webp",
+      "poster": "assets/v5/p-memberrewards",
+      "link": "https://t.me/MemberRewardsBot?start=ref_6ic581_mr0jup38",
+      "category": "ours",
+      "_ref": "MemberRewards принимает только свой реф-код (ref_…), не TG id; здесь код Олега (users.referral_code <ADMIN_TG_ID>, 136:/root/projects/memberrewards/data/bot.db); регистрация там по приглашению",
+      "direct": "https://t.me/MemberRewardsBot?startapp"
+    }
+  ],
+  "_comment_direct": "direct — прямой запуск Mini App со 2-го захода (DIRECT-0412, 04.12.2026): 1-й раз витрина открывает link (бот, засчитывается рефка), дальше direct. Нет direct — всегда link."
+}

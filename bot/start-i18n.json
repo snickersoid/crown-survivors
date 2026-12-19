@@ -1,0 +1,100 @@
+{
+ "en": {
+  "welcome": "👑 Welcome to the kingdom!\n\nTap the button below — “Play / Continue” 👇",
+  "room": "⚔️ You are invited to a battle!\n\nTap the button below to join your friend 👇",
+  "mode3": "🐉 The Sleeping Basilisk is waiting!\n\nTap the button below 👇",
+  "join": "⚔️ Join the battle",
+  "play": "▶️ PLAY / CONTINUE"
+ },
+ "ru": {
+  "welcome": "👑 Добро пожаловать в королевство!\n\nЖми кнопку внизу — «Играть / Продолжить» 👇",
+  "room": "⚔️ Тебя позвали в бой!\n\nЖми кнопку внизу — попадёшь прямо в комнату друга 👇",
+  "mode3": "🐉 Спящий Василиск ждёт тебя!\n\nЖми кнопку внизу 👇",
+  "join": "⚔️ Войти в бой",
+  "play": "▶️ ИГРАТЬ / ПРОДОЛЖИТЬ"
+ },
+ "uk": {
+  "welcome": "👑 Ласкаво просимо до королівства!\n\nТисни кнопку внизу — «Грати / Продовжити» 👇",
+  "room": "⚔️ Тебе покликали в бій!\n\nТисни кнопку внизу — потрапиш просто в кімнату друга 👇",
+  "mode3": "🐉 Сплячий Василіск чекає на тебе!\n\nТисни кнопку внизу 👇",
+  "join": "⚔️ Увійти в бій",
+  "play": "▶️ ГРАТИ / ПРОДОВЖИТИ"
+ },
+ "es": {
+  "welcome": "👑 ¡Te damos la bienvenida al reino!\n\nPulsa el botón de abajo: «Jugar / Continuar» 👇",
+  "room": "⚔️ ¡Te han invitado a una batalla!\n\nPulsa el botón de abajo para unirte a tu amigo 👇",
+  "mode3": "🐉 ¡El Basilisco Durmiente te espera!\n\nPulsa el botón de abajo 👇",
+  "join": "⚔️ Entrar en batalla",
+  "play": "▶️ JUGAR / CONTINUAR"
+ },
+ "pt": {
+  "welcome": "👑 Boas-vindas ao reino!\n\nToque no botão abaixo — “Jogar / Continuar” 👇",
+  "room": "⚔️ Chamaram você para uma batalha!\n\nToque no botão abaixo para entrar na sala do seu amigo 👇",
+  "mode3": "🐉 O Basilisco Adormecido espera por você!\n\nToque no botão abaixo 👇",
+  "join": "⚔️ Entrar na batalha",
+  "play": "▶️ JOGAR / CONTINUAR"
+ },
+ "de": {
+  "welcome": "👑 Willkommen im Königreich!\n\nTippe auf den Button unten — „Spielen / Weiter“ 👇",
+  "room": "⚔️ Du wurdest zum Kampf gerufen!\n\nTippe auf den Button unten und tritt dem Raum deines Freundes bei 👇",
+  "mode3": "🐉 Der schlafende Basilisk erwartet dich!\n\nTippe auf den Button unten 👇",
+  "join": "⚔️ In den Kampf",
+  "play": "▶️ SPIELEN / WEITER"
+ },
+ "tr": {
+  "welcome": "👑 Krallığa hoş geldin!\n\nAşağıdaki düğmeye dokun — “Oyna / Devam et” 👇",
+  "room": "⚔️ Savaşa davet edildin!\n\nArkadaşının odasına katılmak için aşağıdaki düğmeye dokun 👇",
+  "mode3": "🐉 Uyuyan Basilisk seni bekliyor!\n\nAşağıdaki düğmeye dokun 👇",
+  "join": "⚔️ Savaşa katıl",
+  "play": "▶️ OYNA / DEVAM ET"
+ },
+ "id": {
+  "welcome": "👑 Selamat datang di kerajaan!\n\nKetuk tombol di bawah — “Main / Lanjutkan” 👇",
+  "room": "⚔️ Kamu diajak bertarung!\n\nKetuk tombol di bawah untuk masuk ke ruang temanmu 👇",
+  "mode3": "🐉 Basilisk yang Tertidur menunggumu!\n\nKetuk tombol di bawah 👇",
+  "join": "⚔️ Ikut bertarung",
+  "play": "▶️ MAIN / LANJUTKAN"
+ },
+ "vi": {
+  "welcome": "👑 Chào mừng đến với vương quốc!\n\nNhấn nút bên dưới — “Chơi / Tiếp tục” 👇",
+  "room": "⚔️ Bạn được mời vào trận chiến!\n\nNhấn nút bên dưới để vào phòng của bạn mình 👇",
+  "mode3": "🐉 Basilisk Ngủ Say đang chờ bạn!\n\nNhấn nút bên dưới 👇",
+  "join": "⚔️ Vào trận",
+  "play": "▶️ CHƠI / TIẾP TỤC"
+ },
+ "zh": {
+  "welcome": "👑 欢迎来到王国！\n\n点击下方按钮“开始 / 继续游戏” 👇",
+  "room": "⚔️ 有人邀请你参战！\n\n点击下方按钮，直接进入好友的房间 👇",
+  "mode3": "🐉 沉睡的蛇怪在等你！\n\n点击下方按钮 👇",
+  "join": "⚔️ 加入战斗",
+  "play": "▶️ 开始 / 继续游戏"
+ },
+ "ja": {
+  "welcome": "👑 王国へようこそ！\n\n下のボタン「プレイ / 続ける」をタップ 👇",
+  "room": "⚔️ バトルに招待されました！\n\n下のボタンをタップすると、友だちの部屋に入れます 👇",
+  "mode3": "🐉 眠れるバジリスクが待っています！\n\n下のボタンをタップ 👇",
+  "join": "⚔️ バトルに参加",
+  "play": "▶️ プレイ / 続ける"
+ },
+ "ko": {
+  "welcome": "👑 왕국에 오신 것을 환영합니다!\n\n아래 버튼 “플레이 / 계속하기”를 누르세요 👇",
+  "room": "⚔️ 전투에 초대받았습니다!\n\n아래 버튼을 누르면 친구의 방으로 바로 들어갑니다 👇",
+  "mode3": "🐉 잠자는 바실리스크가 기다립니다!\n\n아래 버튼을 누르세요 👇",
+  "join": "⚔️ 전투 참가",
+  "play": "▶️ 플레이 / 계속하기"
+ },
+ "hi": {
+  "welcome": "👑 राज्य में आपका स्वागत है!\n\nनीचे दिए बटन “खेलें / जारी रखें” पर टैप करें 👇",
+  "room": "⚔️ आपको लड़ाई में बुलाया गया है!\n\nदोस्त के कमरे में जाने के लिए नीचे दिए बटन पर टैप करें 👇",
+  "mode3": "🐉 सोया हुआ बेसिलिस्क आपका इंतज़ार कर रहा है!\n\nनीचे दिए बटन पर टैप करें 👇",
+  "join": "⚔️ लड़ाई में शामिल हों",
+  "play": "▶️ खेलें / जारी रखें"
+ },
+ "ar": {
+  "welcome": "👑 أهلاً بك في المملكة!\n\nاضغط على الزر بالأسفل — «العب / تابع» 👇",
+  "room": "⚔️ تمت دعوتك إلى معركة!\n\nاضغط على الزر بالأسفل لتدخل غرفة صديقك مباشرة 👇",
+  "mode3": "🐉 الباسيليسك النائم في انتظارك!\n\nاضغط على الزر بالأسفل 👇",
+  "join": "⚔️ ادخل المعركة",
+  "play": "▶️ العب / تابع"
+ }
+}

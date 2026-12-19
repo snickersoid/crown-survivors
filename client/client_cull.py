@@ -1,0 +1,102 @@
+# -*- coding: utf-8 -*-
+# Client: render only server mobs near the local hero (culling) so 50 shared mobs don't overheat.
+# Far mobs stay on the server (shared) and re-render when the hero approaches. Culling is SILENT
+# (no death FX / XP gem) — that only happens on real death via edead (serverEnemyDeath).
+import io, sys
+F = '/root/projects/crownville/survivors/client/src/game.ts'
+s = io.open(F, encoding='utf-8').read()
+
+OLD = (
+"  private applyServerEnemies(list: unknown[]): void {\n"
+"    if (!this.serverEnemies || !Array.isArray(list)) return;\n"
+"    const seen = new Set<number>();\n"
+"    for (const row of list as number[][]) {\n"
+"      const eid = row[0]; const x = row[1]; const z = row[2]; const typeCode = row[3]; const alive = row[4]; const elite = row[5]; const tint = row[7]; const size = row[8];\n"
+"      if (!alive) continue;\n"
+"      seen.add(eid);\n"
+"      let e = this.srvEnemyMap.get(eid);\n"
+"      if (!e) {\n"
+"        const type: EnemyType = typeCode === 1 ? 'scout' : typeCode === 2 ? 'brute' : 'regular';\n"
+"        const pos = new pc.Vec3(x, this.terrain.heightAt(x, z), z);\n"
+"        e = this.spawner.spawnServerEnemy(type, pos, !!elite, Number(size) || 1, Number(tint) || 0);\n"
+"        const ee = e as unknown as { eid?: number; _origTake?: (d: number, n: number) => void; srvTX?: number; srvTZ?: number };\n"
+"        ee.eid = eid;\n"
+"        ee._origTake = e.takeDamage.bind(e);\n"
+"        e.takeDamage = (_dmg: number) => { /* сервер владеет уроном по врагу (авторитетный MP) */ };\n"
+"        this.srvEnemyMap.set(eid, e);\n"
+"        this.enemies.push(e);\n"
+"      }\n"
+"      const ee2 = e as unknown as { srvTX?: number; srvTZ?: number };\n"
+"      ee2.srvTX = x; ee2.srvTZ = z;\n"
+"    }\n"
+"    for (const [eid, e] of this.srvEnemyMap) {\n"
+"      if (!seen.has(eid) && e.alive) this.killServerEnemy(eid);\n"
+"    }\n"
+"    // подмести орфанов: серверные враги, снятые с сервера, но оставшиеся alive в this.enemies\n"
+"    for (const e of this.enemies) {\n"
+"      const oe = e as unknown as { eid?: number; _origTake?: (d: number, n: number) => void };\n"
+"      if (oe.eid !== undefined && e.alive && !this.srvEnemyMap.has(oe.eid)) { try { oe._origTake?.(99999, this.now); } catch { /* */ } }\n"
+"    }\n"
+"  }"
+)
+
+NEW = (
+"  private applyServerEnemies(list: unknown[]): void {\n"
+"    if (!this.serverEnemies || !Array.isArray(list)) return;\n"
+"    // Мобы общие на сервере (все 50 на карту). Клиент рисует только близких к герою — чтобы телефон не грелся.\n"
+"    const hp = this.player.entity.getPosition();\n"
+"    const RENDER2 = 45 * 45;   // рисуем мобов в этом радиусе\n"
+"    const DROP2 = 58 * 58;     // за этим снимаем модель (моб остаётся общим на сервере)\n"
+"    const seen = new Set<number>();\n"
+"    for (const row of list as number[][]) {\n"
+"      const eid = row[0]; const x = row[1]; const z = row[2]; const typeCode = row[3]; const alive = row[4]; const elite = row[5]; const tint = row[7]; const size = row[8];\n"
+"      if (!alive) continue;\n"
+"      seen.add(eid);\n"
+"      const ddx = x - hp.x, ddz = z - hp.z, d2 = ddx * ddx + ddz * ddz;\n"
+"      let e = this.srvEnemyMap.get(eid);\n"
+"      if (!e) {\n"
+"        if (d2 > RENDER2) continue; // далёкий — не грузим GPU (отрисуем, когда приблизится)\n"
+"        const type: EnemyType = typeCode === 1 ? 'scout' : typeCode === 2 ? 'brute' : 'regular';\n"
+"        const pos = new pc.Vec3(x, this.terrain.heightAt(x, z), z);\n"
+"        e = this.spawner.spawnServerEnemy(type, pos, !!elite, Number(size) || 1, Number(tint) || 0);\n"
+"        const ee = e as unknown as { eid?: number; _origTake?: (d: number, n: number) => void; srvTX?: number; srvTZ?: number };\n"
+"        ee.eid = eid;\n"
+"        ee._origTake = e.takeDamage.bind(e);\n"
+"        e.takeDamage = (_dmg: number) => { /* сервер владеет уроном по врагу (авторитетный MP) */ };\n"
+"        this.srvEnemyMap.set(eid, e);\n"
+"        this.enemies.push(e);\n"
+"      } else if (d2 > DROP2) {\n"
+"        this.cullServerEnemy(eid); // ушёл далеко — тихо снимаем модель (остаётся на сервере, общий)\n"
+"        continue;\n"
+"      }\n"
+"      const ee2 = e as unknown as { srvTX?: number; srvTZ?: number };\n"
+"      ee2.srvTX = x; ee2.srvTZ = z;\n"
+"    }\n"
+"    // моб пропал из серверного бродкаста (не убит игроком) — тихо снимаем, без гема/FX\n"
+"    for (const [eid, e] of this.srvEnemyMap) {\n"
+"      if (!seen.has(eid) && e.alive) this.cullServerEnemy(eid);\n"
+"    }\n"
+"    for (const e of this.enemies) {\n"
+"      const oe = e as unknown as { eid?: number };\n"
+"      if (oe.eid !== undefined && e.alive && !this.srvEnemyMap.has(oe.eid)) this.cullServerEnemy(oe.eid);\n"
+"    }\n"
+"  }\n"
+"\n"
+"  /** Тихо снять модель серверного моба (далеко/пропал), БЕЗ смерти/гема/FX — он жив и общий на сервере. */\n"
+"  private cullServerEnemy(eid: number): void {\n"
+"    const e = this.srvEnemyMap.get(eid);\n"
+"    this.srvEnemyMap.delete(eid);\n"
+"    if (!e) return;\n"
+"    const i = this.enemies.indexOf(e);\n"
+"    if (i >= 0) this.enemies.splice(i, 1);\n"
+"    try { e.entity.destroy(); } catch { /* */ }\n"
+"    try { for (const m of (e as unknown as { materials?: { destroy(): void }[] }).materials || []) m.destroy(); } catch { /* */ }\n"
+"    (e as unknown as { alive: boolean }).alive = false;\n"
+"  }"
+)
+
+if s.count(OLD) != 1:
+    print('anchor count', s.count(OLD)); sys.exit(1)
+s = s.replace(OLD, NEW, 1)
+io.open(F, 'w', encoding='utf-8', newline='').write(s)
+print('client culling + cullServerEnemy OK')

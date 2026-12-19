@@ -1,0 +1,10 @@
+{
+  "name": "crownville-survivors-bot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "bot.mjs",
+  "scripts": {
+    "start": "node bot.mjs"
+  }
+}

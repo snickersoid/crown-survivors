@@ -1,0 +1,170 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>packshot</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}
+#bg{position:fixed;inset:0;background:url(room-king.jpg) center 38%/cover}
+canvas{position:fixed;inset:0}
+#cap{position:fixed;left:0;right:0;bottom:4.5%;text-align:center;color:#fff;font:700 54px Georgia,serif;text-shadow:0 3px 12px #000,0 0 30px #000;letter-spacing:1px}
+#cap small{display:block;font:500 26px system-ui,sans-serif;color:#f1e3c0;margin-top:8px;letter-spacing:0}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+</head><body><div id="bg"></div><div id="cap"></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const Q = new URLSearchParams(location.search);
+const PACKS = {
+  king:     { title: 'Король', sub: 'королевский облик · боевой конь · три работника: простой, средний и топовый', hero: ['king_rigged_v3.glb', 2.0, 0], horse: ['horse_king.glb', 1.85, -35], workers: ['worker_peasant.glb', 'worker_regular.glb', 'worker_wealthy.glb'] },
+  founder:  { title: 'Основатель', sub: 'облик воина · конь 2 уровня · работники: простой и средний', hero: ['warrior.glb', 2.0, 0], horse: ['horse_royal.glb', 1.8, -35], workers: ['worker_peasant.glb', 'worker_regular.glb'] },
+  rider:    { title: 'Всадник', sub: 'облик «Работяга» · лошадь 1 уровня · простой работник', hero: ['worker_rabotyaga.glb', 1.95, 0], horse: ['horse.glb', 1.75, -35], workers: ['worker_peasant.glb'] },
+  wanderer: { title: 'Путник', sub: 'ишак · простой работник', hero: null, horse: ['donkey.glb', 1.35, -35], workers: ['worker_peasant.glb'] },
+};
+const P = PACKS[Q.get('pack') || 'king'], close = Q.get('shot') === 'face';
+const yawFix = JSON.parse(Q.get('yaw') || '{}');
+const SPREAD = Number(Q.get('spread') || 27);   // угол рук от вертикали, градусы
+if (!close) document.getElementById('cap').innerHTML = `${P.title}<small>${P.sub}</small>`;
+const W = innerWidth, H = innerHeight;
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setPixelRatio(1); r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(close ? 16 : 30, W / H, 0.1, 100);
+scene.add(new THREE.HemisphereLight(0xfff1dc, 0x3a2a1a, 1.1));
+const key = new THREE.DirectionalLight(0xffe2b8, 2.6); key.position.set(-3, 6, 6); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); key.shadow.radius = 6; scene.add(key);
+const fill = new THREE.DirectionalLight(0xdfe8ff, 1.0); fill.position.set(4, 3, 7); scene.add(fill);
+const face = new THREE.SpotLight(0xfff0d8, 30, 20, 0.35, 0.6); face.position.set(0, 3.2, 5.5); face.target.position.set(0, 1.7, 0); scene.add(face, face.target);
+for (const x of [-4.5, 4.5]) { const t = new THREE.PointLight(0xff9a3c, 14, 12); t.position.set(x, 3.2, -1.5); scene.add(t); }
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.45 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const loader = new GLTFLoader();
+const load = (f) => new Promise((ok) => loader.load(f, (g) => ok(g.scene), undefined, (e) => { console.error('load', f, e && e.message); ok(null); }));
+// поставить модель: высота h, ступни на пол, по центру x/z, поворот yaw (градусы)
+function place(o, h, x, z, yaw) {
+  o.updateMatrixWorld(true);
+  let box = new THREE.Box3().setFromObject(o); const s = h / Math.max(1e-3, box.max.y - box.min.y);
+  o.scale.multiplyScalar(s); o.updateMatrixWorld(true);
+  box = new THREE.Box3().setFromObject(o); const c = box.getCenter(new THREE.Vector3());
+  o.position.x += x - c.x; o.position.z += z - c.z; o.position.y += -box.min.y;
+  const piv = new THREE.Group(); piv.position.set(x, 0, z); scene.add(piv);
+  o.position.x -= x; o.position.z -= z; piv.add(o); piv.rotation.y = THREE.MathUtils.degToRad(yaw);
+  o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; if (m.material) { m.material.side = THREE.FrontSide; if (m.material.metalness > 0.6) m.material.metalness = 0.6; } } });
+}
+// Модель без скелета в T-позе (Meshy без рига): опускаем руки поворотом вершин вокруг плеча, с плавным переходом у плеча.
+function armsDownMesh(root) {
+  root.updateMatrixWorld(true);
+  const meshes = []; root.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) meshes.push(o); });
+  if (!meshes.length) return;
+  for (const m of meshes) { m.geometry = m.geometry.clone(); m.geometry.applyMatrix4(m.matrixWorld); m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1); m.parent.remove(m); root.add(m); }
+  root.position.set(0, 0, 0); root.quaternion.identity(); root.scale.set(1, 1, 1); root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root), H = box.max.y - box.min.y, x0 = (box.min.x + box.max.x) / 2, y0 = box.min.y;
+  const span = (box.max.x - box.min.x) / 2;
+  if (span < H * 0.42) return;                       // руки и так опущены
+  const ang = THREE.MathUtils.degToRad(90 - SPREAD);
+  // Плечевой сустав — по подмышке: идём от середины наружу полосками; пока под полоской есть корпус (вершины ниже 0.68 роста),
+  // это тело; первая полоса, где снизу пусто, — уже рука. Ось руки — середина её толщины сразу за подмышкой.
+  const BIN = H * 0.01, NB = Math.ceil(span / BIN) + 3, PV = {};
+  for (const s of [1, -1]) {
+    const lo = new Float32Array(NB).fill(1e9), hi = new Float32Array(NB).fill(-1e9);
+    for (const m of meshes) {
+      const p = m.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const x = (p.getX(i) - x0) * s, y = p.getY(i); if (x < 0 || y < y0 + H * 0.5) continue;
+        const b = Math.min(NB - 1, Math.floor(x / BIN)); if (y < lo[b]) lo[b] = y; if (y > hi[b]) hi[b] = y;
+      }
+    }
+    let arm = -1; for (let b = 4; b < NB; b++) if (hi[b] > -1e8 && lo[b] > y0 + H * 0.68) { arm = b; break; }
+    if (arm < 0) arm = Math.round(span * 0.4 / BIN);
+    let ylo = 1e9, yhi = -1e9; for (let b = arm; b < Math.min(NB, arm + 6); b++) if (hi[b] > -1e8) { ylo = Math.min(ylo, lo[b]); yhi = Math.max(yhi, hi[b]); }
+    const r = Math.max(H * 0.025, (yhi - ylo) / 2);
+    PV[s] = { x: arm * BIN, y: (ylo + yhi) / 2, r };
+    console.log('скелет: плечо', s > 0 ? 'правое' : 'левое', 'x', (arm * BIN / H).toFixed(3), 'y', (((ylo + yhi) / 2 - y0) / H).toFixed(3), 'толщина', (2 * r / H).toFixed(3));
+  }
+  // вес поворота: внутри тела 0, от середины дельты к локтю плавно до 1
+  const weight = (x, y) => {
+    const s = Math.sign(x) || 1, pv = PV[s], ax = Math.abs(x);
+    if (y < y0 + H * 0.6) return 0;
+    const t = Math.min(1, Math.max(0, (ax - (pv.x - pv.r * 1.2)) / (pv.r * 2.4))); return t * t * (3 - 2 * t);
+  };
+  for (const m of meshes) {
+    const p = m.geometry.attributes.position, n = m.geometry.attributes.normal, N = p.count;
+    // части модели: вершины, связанные треугольниками или совпадающие по месту (швы развёртки)
+    const par = new Int32Array(N); for (let i = 0; i < N; i++) par[i] = i;
+    const find = (i) => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
+    const join = (a, b) => { a = find(a); b = find(b); if (a !== b) par[a] = b; };
+    const idx = m.geometry.index;
+    if (idx) for (let i = 0; i < idx.count; i += 3) { join(idx.getX(i), idx.getX(i + 1)); join(idx.getX(i), idx.getX(i + 2)); }
+    else for (let i = 0; i < N; i += 3) { join(i, i + 1); join(i, i + 2); }
+    const key = new Map(), q = H * 1e-4;
+    for (let i = 0; i < N; i++) { const k = Math.round(p.getX(i) / q) + ',' + Math.round(p.getY(i) / q) + ',' + Math.round(p.getZ(i) / q); const j = key.get(k); if (j == null) key.set(k, i); else join(i, j); }
+    const size = new Map(), cx = new Map(), cy = new Map();
+    for (let i = 0; i < N; i++) { const r = find(i); size.set(r, (size.get(r) || 0) + 1); cx.set(r, (cx.get(r) || 0) + p.getX(i)); cy.set(r, (cy.get(r) || 0) + p.getY(i)); }
+    let main = -1, best = 0; for (const [r, s] of size) if (s > best) { best = s; main = r; }
+    for (let i = 0; i < N; i++) {
+      const r = find(i);
+      // тело — по вершинам; отдельные детали (меч, наплечник) — целиком по своему центру: меч у пояса остаётся на месте
+      const x = p.getX(i) - x0, y = p.getY(i);
+      const w = r === main ? weight(x, y) : weight(cx.get(r) / size.get(r) - x0, cy.get(r) / size.get(r));
+      if (w <= 0) continue;
+      const s = Math.sign(r === main ? x : (cx.get(r) / size.get(r) - x0)) || 1, a = -s * ang * w, c = Math.cos(a), sn = Math.sin(a);
+      const pv = PV[s], dx = x - s * pv.x, dy = y - pv.y;
+      p.setXY(i, x0 + s * pv.x + dx * c - dy * sn, pv.y + dx * sn + dy * c);
+      if (n) { const nx = n.getX(i), ny = n.getY(i); n.setXY(i, nx * c - ny * sn, nx * sn + ny * c); }
+    }
+    p.needsUpdate = true; if (n) n.needsUpdate = true; m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere();
+  }
+}
+// Модели хранятся в T-позе: опускаем плечевые кости так, чтобы руки висели вдоль тела (как в игре).
+function armsDown(root) {
+  root.updateMatrixWorld(true);
+  const bones = []; root.traverse((o) => { if (o.isBone) bones.push(o); });
+  const names = bones.map((b) => b.name);
+  for (const side of ['Left', 'Right']) {
+    const arm = bones.find((b) => new RegExp(`(^|[:_ ])${side}_?(Arm|UpperArm|Shoulder_?Arm)$`, 'i').test(b.name)) || bones.find((b) => new RegExp(`${side}.*(upper_?arm|arm)$`, 'i').test(b.name) && !/fore|lower|hand/i.test(b.name));
+    if (!arm) continue;
+    // локоть: кость предплечья (или кисти) среди потомков плеча; промежуточные «twist»-кости пропускаем
+    let fore = null;
+    arm.traverse((c) => { if (!fore && c !== arm && c.isBone && /(fore_?arm|lower_?arm|elbow)/i.test(c.name)) fore = c; });
+    if (!fore) arm.traverse((c) => { if (!fore && c !== arm && c.isBone && /hand/i.test(c.name)) fore = c; });
+    if (!fore) fore = arm.children.find((c) => c.isBone);
+    if (!fore) continue;
+    const A = arm.getWorldPosition(new THREE.Vector3()), B = fore.getWorldPosition(new THREE.Vector3());
+    const cur = B.clone().sub(A).normalize();
+    let qw;
+    if (cur.y < -0.75) {
+      // кости уже смотрят вниз, а сетка разведена (авто-риг работников): доворачиваем плечо к телу на фиксированный угол
+      qw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.sign(cur.x || 1) * THREE.MathUtils.degToRad(Number(Q.get('wk') || 16)));
+    } else {
+      // Олег 08.10: руки немного разведены, как у Работяги (~27° от вертикали)
+      const sp = THREE.MathUtils.degToRad(SPREAD);
+      const target = new THREE.Vector3(Math.sign(cur.x || 1) * Math.sin(sp), -Math.cos(sp), 0.06).normalize();
+      qw = new THREE.Quaternion().setFromUnitVectors(cur, target);
+    }
+    const bq = arm.getWorldQuaternion(new THREE.Quaternion()), pq = arm.parent.getWorldQuaternion(new THREE.Quaternion());
+    arm.quaternion.copy(pq.invert().multiply(qw).multiply(bq));
+    arm.updateMatrixWorld(true);
+    // предплечье тоже вниз, иначе кисть торчит в сторону
+    let hand = null; fore.traverse((c) => { if (!hand && c !== fore && c.isBone && /hand|wrist/i.test(c.name)) hand = c; });
+    if (hand) {
+      const F = fore.getWorldPosition(new THREE.Vector3()), Hd = hand.getWorldPosition(new THREE.Vector3());
+      const sp2 = THREE.MathUtils.degToRad(SPREAD * 0.8);
+      const cur2 = Hd.clone().sub(F).normalize(), t2 = new THREE.Vector3(Math.sign(cur2.x || 1) * Math.sin(sp2), -Math.cos(sp2), 0.12).normalize();
+      const q2 = new THREE.Quaternion().setFromUnitVectors(cur2, t2);
+      const fq = fore.getWorldQuaternion(new THREE.Quaternion()), fpq = fore.parent.getWorldQuaternion(new THREE.Quaternion());
+      fore.quaternion.copy(fpq.invert().multiply(q2).multiply(fq)); fore.updateMatrixWorld(true);
+    }
+  }
+  const sk = []; root.traverse((o) => { if (o.isSkinnedMesh) sk.push(o); });
+  const armB = bones.find((b) => /LeftArm$/.test(b.name));
+  console.log('кости:', names.filter((n) => /arm/i.test(n)).join(','), '| скин-мешей', sk.length, '| плечо в скелете:', sk.some((s) => s.skeleton.bones.includes(armB)), '| костей в скелете:', sk.map((s) => s.skeleton.bones.length).join('/'));
+}
+const hero = P.hero ? await load(P.hero[0]) : null; if (hero) { let sk = false; hero.traverse((o) => { if (o.isBone) sk = true; }); if (sk) armsDown(hero); else armsDownMesh(hero); } if (hero) place(hero, P.hero[1], 0, close ? 0 : 0.7, P.hero[2] + (yawFix.hero || 0));
+if (!close) {
+  const horse = await load(P.horse[0]); if (horse) place(horse, P.horse[1] * 1.15, P.hero ? 2.0 : 1.15, P.hero ? 0.2 : 0.5, P.horse[2] + (yawFix.horse || 0));
+  const n = P.workers.length;
+  for (let i = 0; i < n; i++) { const w = await load(P.workers[i]); if (w) { armsDown(w); place(w, P.hero ? 1.72 : 1.9, P.hero ? -1.02 - (n - 1 - i) * 0.40 : -0.75, P.hero ? -0.2 - (n - 1 - i) * 0.6 : 0.6, 12 + (yawFix.worker || 0)); } }
+  cam.position.set(0, 1.55, 8.3); cam.lookAt(0, 1.08, 0);
+} else { cam.position.set(0, 1.9, 4.2); cam.lookAt(0, 1.62, 0); }
+r.render(scene, cam);
+window.__done = true;
+</script></body></html>

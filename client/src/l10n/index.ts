@@ -87,7 +87,7 @@ function applyStatic(): void {
 /** Убрать заслонку head-скрипта (текст скрыт, пока грузится словарь). */
 export function revealL10n(): void { document.documentElement.classList.remove('l10n-wait'); }
 
-const KIND: Record<string, string> = { 'Игра': 'kind_game', 'Сервис': 'kind_service', 'Майнинг': 'kind_mining', 'Маркет': 'kind_market', 'Скоро': 'kind_soon' };
+const KIND: Record<string, string> = { 'Игра': 'kind_game', 'Сервис': 'kind_service', 'Майнинг': 'kind_mining', 'Маркет': 'kind_market', 'Скоро': 'kind_soon', 'Видео': 'kind_video' };
 const SHORT: Record<string, string> = { memberrewards: 'mr' };
 
 /** Карточки из apps.json на языке игрока. Незнакомый проект (новый партнёр) остаётся как в apps.json. */
@@ -95,7 +95,7 @@ export function localizeApps(d: AppsData): AppsData {
   if (cur === 'ru') return d;
   const one = (a: AppItem): AppItem => {
     const k = SHORT[a.id] || a.id;
-    const out: AppItem = { ...a, name: dict[`${k}_name`] || a.name, desc: dict[`${k}_desc`] || a.desc };
+    const out: AppItem = { ...a, name: dict[`${k}_name`] || a.name, desc: dict[`${k}_desc`] || a.desc, long: dict[`${k}_l`] || a.long };
     if (a.kind) out.kind = dict[KIND[a.kind] || ''] || a.kind;
     if (a.tag === 'Начни здесь') out.tag = t('tag_start');
     if (a.points) out.points = a.points.map((p, i) => dict[`${k}_p${i + 1}`] || p);

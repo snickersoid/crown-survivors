@@ -15,9 +15,9 @@ export function tgDeepLink(url: string): string | null {
   try {
     const u = new URL(url);
     if (u.protocol !== 'https:' || !/^(www\.)?(t\.me|telegram\.me)$/.test(u.hostname)) return null;
-    const m = /^\/([A-Za-z0-9_]{4,32})$/.exec(u.pathname);
-    if (!m) return null;
-    const q = new URLSearchParams({ domain: m[1] });
+    const m = /^\/([A-Za-z0-9_]{4,32})(?:\/([A-Za-z0-9_]{3,30}))?$/.exec(u.pathname);
+    if (!m || (m[2] && /^(share|joinchat|addstickers|addemoji|proxy|nft)$/i.test(m[1]))) return null;
+    const q = new URLSearchParams({ domain: m[1], ...(m[2] ? { appname: m[2] } : {}) });
     for (const k of ['start', 'startapp']) { const v = u.searchParams.get(k); if (v) q.set(k, v); }
     return 'tg://resolve?' + q.toString();
   } catch { return null; }

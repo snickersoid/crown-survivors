@@ -1,5 +1,6 @@
 {
-  "_comment": "MemberRewards — фиксированная реф-ссылка Олега (свой формат кодов). Витрина Crownville Corp (entry5): карточки проектов. link — шаблон, {ref} = TG id пригласителя (иначе <ADMIN_TG_ID>). category: ours | partners (раздел «Партнёры» появится сам, когда будет хоть один партнёр). desc — одна строка. featured: true — большой баннер «Начни здесь» (один). poster — путь без суффикса: нужны файлы <poster>-640.webp и <poster>-1280.webp (16:9); icon — запасная картинка. После правки: python3 make_index.py и пересборка образа (без пересборки витрина перерисует карточки из этого файла сама).",
+  "_comment": "Витрина Crownville (HUB-2912): сетка проектов. Порядок в файле = порядок на экране, первая карточка большая. link: шаблон, {ref} = TG id пригласителя (иначе <ADMIN_TG_ID>). group: games | video | serv (вкладка). desc: одна строка под картинкой, long: текст в карточке. shots: кадры 16:9 без суффикса, нужны <shot>-480.webp и <shot>-800.webp. cover: обложка с героями без надписи (название рисует витрина), нет её: берётся первый кадр. isNew: плашка «Новое». hidden: скрыть. После правки: python3 make_index.py и пересборка; переводы: tools/hub_l10n.mjs.",
+  "_comment_direct": "direct — прямой запуск Mini App со 2-го захода (DIRECT-0412, 04.12.2026): 1-й раз витрина открывает link (бот, засчитывается рефка), дальше direct. Нет direct — всегда link.",
   "sections": [
     {
       "id": "ours",
@@ -12,109 +13,176 @@
   ],
   "apps": [
     {
-      "id": "basilisk",
-      "name": "Basilisk",
-      "desc": "Выращивай василисков, собирай драгоценные яйца и забирай награды в CROWN.",
-      "icon": "assets/apps/basilisk.webp",
-      "poster": "assets/v5/p-basilisk",
-      "link": "https://t.me/BasiliskCrownvilleBot?start=ref_{ref}",
-      "category": "ours",
-      "featured": true,
-      "tag": "Начни здесь",
-      "points": [
-        "Играй прямо в Telegram",
-        "Яйца, дробилка и рынок",
-        "Награды в токене CROWN"
+      "id": "rubezh",
+      "group": "games",
+      "kind": "Игра",
+      "name": "Рубеж",
+      "desc": "Строй заставу и держи оборону",
+      "long": "Веди лорда одним пальцем, собирай монеты и ставь башни: каждый вечер на заставу идут враги. Зима открыта всем, другие миры открывает NFT-скин из Кроунвиля.",
+      "icon": "assets/hub/rubezh-1-480.webp",
+      "shots": [
+        "assets/hub/rubezh-1",
+        "assets/hub/rubezh-2",
+        "assets/hub/rubezh-3"
       ],
-      "direct": "https://t.me/BasiliskCrownvilleBot?startapp=ref_{ref}"
+      "link": "https://t.me/CrownRubezhBot?start=r_{ref}",
+      "category": "ours",
+      "cover": "assets/hub/cv-rubezh",
+      "isNew": true,
+      "direct": "https://t.me/CrownRubezhBot?startapp=r_{ref}"
+    },
+    {
+      "id": "obradovali",
+      "group": "video",
+      "kind": "Видео",
+      "name": "Обрадовали",
+      "desc": "Видеопоздравления для близких",
+      "long": "Напишите, кого поздравить и что сказать. Дед Мороз, кот или снеговик произнесёт это на видео. Кадр и слова можно посмотреть бесплатно.",
+      "icon": "assets/hub/obradovali-1-480.webp",
+      "shots": [
+        "assets/hub/obradovali-1",
+        "assets/hub/obradovali-2"
+      ],
+      "link": "https://t.me/ObradovaliBot",
+      "category": "ours",
+      "isNew": true,
+      "_ref": "Рефкод у бота свой (8 символов), TG id не подходит: ссылка без рефки"
     },
     {
       "id": "crownville",
+      "group": "games",
       "kind": "Игра",
       "name": "Crownville",
       "desc": "Строй королевство и веди армию",
-      "icon": "assets/apps/crownville.webp",
-      "poster": "assets/v5/p-crownville",
+      "long": "Развивай город, торгуй на рынке, собирай армию и сражайся за долину. Облик города меняют скины.",
+      "icon": "assets/hub/crownville-1-480.webp",
+      "shots": [
+        "assets/hub/crownville-1",
+        "assets/hub/crownville-2"
+      ],
       "link": "https://t.me/Crownvillebot?start=ref_{ref}",
       "category": "ours",
+      "cover": "assets/hub/cv-crownville",
       "direct": "https://t.me/Crownvillebot?startapp=ref_{ref}"
     },
     {
       "id": "lands",
+      "group": "games",
       "kind": "Игра",
       "name": "Новые Земли",
       "desc": "Открытый мир для исследований",
-      "icon": "assets/apps/lands.webp",
-      "poster": "assets/v5/p-lands",
+      "long": "Открытый 3D-мир прямо в Telegram: исследуй материки, строй дом на своей земле, охоться и сражайся с боссами.",
+      "icon": "assets/hub/lands-1-480.webp",
+      "shots": [
+        "assets/hub/lands-1",
+        "assets/hub/lands-2",
+        "assets/hub/lands-3"
+      ],
       "link": "https://t.me/NewCrownLandsBot?start=ref_{ref}",
       "category": "ours",
+      "cover": "assets/hub/cv-lands",
       "direct": "https://t.me/NewCrownLandsBot?startapp=ref_{ref}"
     },
     {
       "id": "vidik",
-      "kind": "Скоро",
+      "group": "video",
+      "kind": "Видео",
       "name": "CROWN Видик",
       "desc": "ИИ‑кино в Telegram: фильмы и сериалы",
-      "icon": "assets/v5/p-vidik-640.webp",
-      "poster": "assets/v5/p-vidik",
+      "long": "Смотри ИИ-фильмы и сериалы, слушай «Радиолу» и выкладывай свои ролики.",
+      "icon": "assets/hub/vidik-1-480.webp",
+      "shots": [
+        "assets/hub/vidik-1",
+        "assets/hub/vidik-2"
+      ],
       "link": "https://t.me/CrownVideoAI_Bot?start=r{ref}",
-      "category": "ours"
+      "category": "ours",
+      "cover": "assets/hub/cv-vidik",
+      "direct": "https://t.me/CrownVideoAI_Bot/vidik"
     },
     {
-      "id": "miner",
-      "kind": "Майнинг",
-      "name": "Crown Miner",
-      "desc": "Майнинг токена CROWN",
-      "icon": "assets/apps/miner.webp",
-      "poster": "assets/v5/p-miner",
-      "link": "https://t.me/CrownMinerBot?start=ref{ref}",
+      "id": "basilisk",
+      "group": "games",
+      "kind": "Игра",
+      "name": "Basilisk",
+      "desc": "Расти василисков и собирай яйца",
+      "long": "Корми василисков, собирай яйца в гнезде, играй в дробилку и торгуй на рынке.",
+      "icon": "assets/hub/basilisk-1-480.webp",
+      "shots": [
+        "assets/hub/basilisk-1",
+        "assets/hub/basilisk-2"
+      ],
+      "link": "https://t.me/BasiliskCrownvilleBot?start=ref_{ref}",
       "category": "ours",
-      "direct": "https://t.me/CrownMinerBot?startapp=ref{ref}"
+      "cover": "assets/hub/cv-basilisk",
+      "direct": "https://t.me/BasiliskCrownvilleBot?startapp=ref_{ref}"
     },
     {
       "id": "cards",
+      "group": "games",
       "kind": "Игра",
       "name": "Crown Cards",
       "desc": "Карточные дуэли и NFT‑колода",
-      "icon": "assets/apps/cards.webp",
-      "poster": "assets/v5/p-cards",
+      "long": "Герои Кроунвиля против Орды Сурмага. Собери колоду и выиграй два раунда из трёх.",
+      "icon": "assets/hub/cards-1-480.webp",
+      "shots": [
+        "assets/hub/cards-1",
+        "assets/hub/cards-2",
+        "assets/hub/cards-3"
+      ],
       "link": "https://t.me/CrownCards_game?startapp=r{ref}",
-      "category": "ours"
+      "category": "ours",
+      "cover": "assets/hub/cv-cards"
     },
     {
       "id": "heart",
+      "group": "serv",
       "kind": "Сервис",
       "name": "Touch My Heart",
       "desc": "Открытки и подарки близким",
-      "icon": "assets/apps/heart.webp",
-      "poster": "assets/v5/p-heart",
+      "long": "Рисуй пальцем на экране, и близкий человек сразу увидит это у себя. Ещё есть чат, открытки и сердцебиение.",
+      "icon": "assets/hub/heart-1-480.webp",
+      "shots": [
+        "assets/hub/heart-1",
+        "assets/hub/heart-2"
+      ],
       "link": "https://t.me/touchmyheart_app?start=ref_{ref}",
       "category": "ours",
+      "cover": "assets/hub/cv-heart",
       "direct": "https://t.me/touchmyheart_app?startapp=ref_{ref}"
     },
     {
       "id": "noobgems",
+      "group": "serv",
       "kind": "Маркет",
       "name": "NoobGems",
       "desc": "NFT‑маркет экосистемы",
-      "icon": "assets/apps/noobgems.webp",
-      "poster": "assets/v5/p-noobgems",
+      "long": "Покупай и продавай NFT и подарки Telegram или собери свою коллекцию из одной идеи.",
+      "icon": "assets/hub/noobgems-1-480.webp",
+      "shots": [
+        "assets/hub/noobgems-1"
+      ],
       "link": "https://t.me/noobgems_bot",
       "category": "ours",
+      "cover": "assets/hub/cv-noobgems",
       "direct": "https://t.me/noobgems_bot?startapp"
     },
     {
       "id": "memberrewards",
+      "group": "serv",
       "kind": "Сервис",
       "name": "MemberRewards",
       "desc": "Задания в Telegram с наградами в TON",
-      "icon": "assets/v5/p-memberrewards-640.webp",
-      "poster": "assets/v5/p-memberrewards",
+      "long": "Выполняй простые задания в Telegram и получай награды в TON.",
+      "icon": "assets/hub/memberrewards-1-480.webp",
+      "shots": [
+        "assets/hub/memberrewards-1"
+      ],
       "link": "https://t.me/MemberRewardsBot?start=ref_6ic581_mr0jup38",
       "category": "ours",
-      "_ref": "MemberRewards принимает только свой реф-код (ref_…), не TG id; здесь код Олега (users.referral_code <ADMIN_TG_ID>, 136:/root/projects/memberrewards/data/bot.db); регистрация там по приглашению",
-      "direct": "https://t.me/MemberRewardsBot?startapp"
+      "cover": "assets/hub/cv-memberrewards",
+      "direct": "https://t.me/MemberRewardsBot?startapp",
+      "_ref": "MemberRewards принимает только свой реф-код (ref_…), не TG id; здесь код Олега (users.referral_code <ADMIN_TG_ID>, 136:/root/projects/memberrewards/data/bot.db); регистрация там по приглашению"
     }
-  ],
-  "_comment_direct": "direct — прямой запуск Mini App со 2-го захода (DIRECT-0412, 04.12.2026): 1-й раз витрина открывает link (бот, засчитывается рефка), дальше direct. Нет direct — всегда link."
+  ]
 }

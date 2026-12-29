@@ -2,11 +2,12 @@
 // Статическая витрина уже в index.html; ждём telegram-web-app.js (async, максимум 3 с) и подставляем данные.
 // Игра боя (main.ts/game.ts, playcanvas) и синхронизация её профиля (profile-sync.ts) отключены и не собираются —
 // как вернуть: HANDOFF.md, раздел 03.12.2026 (boot.ts.bak-entry2-20261203, index.html.bak-entry3-20261203).
-import { startLobby, renderHeader, renderApps } from './lobby';
+import { startLobby, initUi, renderHeader, renderApps } from './lobby';
 import { initL10n, revealL10n } from './l10n';
 
 // Имя и фото — сразу из адреса (#tgWebAppData), не дожидаясь telegram-web-app.js.
 try { renderHeader(); } catch { /* */ }
+initUi();
 
 function tgReady(ms = 3000): Promise<void> {
   if ((window as unknown as { Telegram?: { WebApp?: unknown } }).Telegram?.WebApp) return Promise.resolve();

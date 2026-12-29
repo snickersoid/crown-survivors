@@ -44,6 +44,9 @@ const startLang = (code) => {
   const c = String(code || '').slice(0, 2).toLowerCase();
   return !c || c === 'be' || c === 'kk' ? 'ru' : (Object.hasOwn(START_I18N, c) ? c : 'en');
 };
+// TG-LINKS 29.12 (Олег): канал и чат под картинкой /start
+const TG_LINKS = {"ru":["Канал","Чат"],"uk":["Канал","Чат"],"en":["Channel","Chat"],"es":["Canal","Chat"],"pt":["Canal","Chat"],"de":["Kanal","Chat"],"tr":["Kanal","Sohbet"],"id":["Kanal","Obrolan"],"vi":["Kênh","Trò chuyện"],"zh":["频道","聊天"],"ja":["チャンネル","チャット"],"ko":["채널","채팅"],"hi":["चैनल","चैट"],"ar":["القناة","الدردشة"]};
+const tgLinks = (l) => { const x = TG_LINKS[l] || TG_LINKS.en; return [{ text: '📢 ' + x[0], url: 'https://t.me/hificrownville' }, { text: '💬 ' + x[1], url: 'https://t.me/chathificrownville' }]; };
 const artIds = {};   // file_id картинки после первой загрузки
 async function sendArt(chatId, lang, caption, reply_markup) {
   const fields = { chat_id: chatId, caption, show_caption_above_media: true, reply_markup };
@@ -67,7 +70,7 @@ async function sendPlayMessage(chatId, ref, room, mode, languageCode) {
   const pic = lang === 'ru' || lang === 'uk' ? 'ru' : 'en'; // картинок две: ru и en
   const text = room ? T.room : (mode === 3 ? T.mode3 : T.welcome);
   const btn = room ? T.join : T.play;
-  const reply_markup = { inline_keyboard: [[ { text: btn, web_app: { url } } ]] };
+  const reply_markup = { inline_keyboard: [[ { text: btn, web_app: { url } } ], tgLinks(lang)] };
   try { const sent = await sendArt(chatId, pic, text, reply_markup); if (sent.ok) return sent; delete artIds[pic]; }
   catch (e) { console.warn('[bot] art failed:', e.message); }
   return call('sendMessage', { chat_id: chatId, text, reply_markup });

@@ -85,7 +85,7 @@ async function copy(text: string): Promise<boolean> {
 }
 
 export function initInvite(): void {
-  const btn = document.getElementById('me-btn');
+  const btn = document.getElementById('inv-open');   // HERO-2912: аватар в шапке открывает героя
   const sheet = document.getElementById('invite');
   if (!btn || !sheet) return;
   const linkEl = document.getElementById('inv-link');

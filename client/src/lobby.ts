@@ -1,6 +1,6 @@
 /**
- * Витрина Crownville Corp (entry5, 03.12.2026). Страница уже нарисована статическим HTML (index.html из make_index.py).
- * Здесь только данные и клики: имя и фото TG, кошелёк, «Мои NFT», ссылки с рефкой пригласителя (buildGameLink), появление блоков.
+ * Витрина Crownville (HUB-2912, 29.12.2026): сетка проектов, вкладки, поиск, карточка с кадрами. Страница уже нарисована статическим HTML (index.html из make_index.py).
+ * Здесь только данные и клики: имя и фото TG, кошелёк, «Мои NFT», ссылки с рефкой пригласителя (buildGameLink).
  * Карточки перерисовываются, только если apps.json отличается от вшитого в HTML (сравнение по data-sig) — без мигания и сдвигов.
  */
 import { buildGameLink, botLink, refCode, syncInviter, myTgId } from './refs';
@@ -10,10 +10,11 @@ import { initProfileSkin } from './profile-skin';
 import { initMyNft } from './my-nft';
 import { initWalletLite } from './wallet-lite';
 import { initInvite } from './invite';
+import { initPeople, openMe, peoplePlay, peopleKnows, paintCounts } from './people';
 import { t, localizeApps } from './l10n';
 
 type TgUser = { id?: number; username?: string; first_name?: string; last_name?: string; photo_url?: string };
-type TgWA = { initDataUnsafe?: { user?: TgUser }; ready?: () => void; expand?: () => void; setHeaderColor?: (c: string) => void; setBackgroundColor?: (c: string) => void; setBottomBarColor?: (c: string) => void; disableVerticalSwipes?: () => void; HapticFeedback?: { impactOccurred?: (s: string) => void } };
+type TgWA = { colorScheme?: string; onEvent?: (e: string, cb: () => void) => void; BackButton?: { show?: () => void; hide?: () => void; onClick?: (cb: () => void) => void }; initDataUnsafe?: { user?: TgUser }; ready?: () => void; expand?: () => void; setHeaderColor?: (c: string) => void; setBackgroundColor?: (c: string) => void; setBottomBarColor?: (c: string) => void; disableVerticalSwipes?: () => void; HapticFeedback?: { impactOccurred?: (s: string) => void } };
 const wa = (): TgWA | undefined => { try { return (window as unknown as { Telegram?: { WebApp?: TgWA } }).Telegram?.WebApp; } catch { return undefined; } };
 
 /** Пользователь из адреса (#tgWebAppData=…user=…) — Telegram кладёт его туда сразу, до загрузки telegram-web-app.js. */
@@ -42,65 +43,97 @@ export function renderHeader(): void {
 }
 
 const esc = (s: string): string => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
-const ARROW = '<svg aria-hidden="true"><use href="#i-arrow"/></svg>';
 
 /* Разметка — та же, что в make_index.py */
-function pic(a: AppItem, sizes: string, w: number, h: number): string {
-  const p = a.poster;
-  if (!p) return `<img src="${esc(a.icon)}" width="${w}" height="${h}" alt="" loading="lazy" decoding="async" />`;
-  return `<img src="${esc(p)}-640.webp" srcset="${esc(p)}-640.webp 640w, ${esc(p)}-1280.webp 1280w" sizes="${sizes}" width="${w}" height="${h}" alt="" loading="lazy" decoding="async" />`;
+function pic(a: AppItem, big: boolean): string {
+  const s = a.cover || a.shots?.[0];
+  const lz = big ? ' fetchpriority="high"' : ' loading="lazy"';
+  if (!s) return `<img src="${esc(a.icon)}" alt=""${lz} decoding="async" />`;
+  return `<img src="${esc(s)}-480.webp" srcset="${esc(s)}-480.webp 480w, ${esc(s)}-800.webp 800w" sizes="${big ? '(max-width: 759px) 100vw, 620px' : '(max-width: 759px) 50vw, 300px'}" width="480" height="270" alt=""${lz} decoding="async" />`;
 }
-const featHtml = (a: AppItem): string => `<article class="feat rv in" data-game="${esc(a.id)}" tabindex="0" role="link" aria-label="${esc(t('open_x', { name: a.name }))}"><span class="go" aria-hidden="true">${ARROW}</span>${pic(a, '(max-width: 640px) 100vw, 1240px', 1280, 720)}`
-  + `<div class="feat-in"><span class="tag">${esc(a.tag || t('tag_start'))}</span><h3>${esc(a.name)}</h3><p>${esc(a.desc || '')}</p>`
-  + (a.points && a.points.length ? `<ul>${a.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : '')
-  + '</div></article>';
-const cardHtml = (a: AppItem, cls = ''): string => `<button type="button" class="card rv in${cls}" data-game="${esc(a.id)}"><span class="go" aria-hidden="true">${ARROW}</span>${a.kind ? `<span class="kind">${esc(a.kind)}</span>` : ''}<span class="ph">${pic(a, '(max-width: 960px) 50vw, 420px', 640, 360)}</span>`
-  + `<span class="cap"><b>${esc(a.name)}</b><small>${esc(a.desc || '')}</small></span></button>`;
-const appsSig = (l: AppItem[]): string => l.map((a) => `${a.id}:${a.name}:${a.desc || ''}:${a.poster || ''}:${a.tag || ''}:${(a.points || []).join(',')}:${a.kind || ''}`).join('|');
+const cardHtml = (a: AppItem, big: boolean): string => `<button type="button" class="c${big ? ' big' : ''}" data-game="${esc(a.id)}" data-card aria-haspopup="dialog"><span class="p">${pic(a, big)}<span class="ttl" aria-hidden="true">${esc(a.name)}</span>${a.isNew ? `<span class="t">${esc(t('badge_new'))}</span>` : ''}</span>`
+  + `<span class="n">${esc(a.name)}</span><span class="d">${esc(a.desc || '')}</span></button>`;
+const appsSig = (l: AppItem[]): string => l.map((a) => `${a.id}:${a.name}:${a.desc || ''}:${a.cover || a.shots?.[0] || ''}:${a.isNew ? 1 : 0}`).join('|');
+
+const visibleApps = (): AppItem[] => localizeApps(appsData()).apps.filter((a) => !a.hidden).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
 /** Перерисовать карточки, только если данные отличаются от вшитых в HTML. */
 export function renderApps(): void {
-  const d = localizeApps(appsData());
-  const apps = d.apps.filter((a) => !a.hidden).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-  const feat = apps.find((a) => a.featured);
-  const start = document.getElementById('start');
-  if (start) {
-    const s = feat ? appsSig([feat]) : '';
-    if (start.dataset.sig !== s) { start.dataset.sig = s; start.innerHTML = feat ? featHtml(feat) : ''; }
-    start.hidden = !feat;
-  }
   const host = document.getElementById('games-grid');
   if (!host) return;
-  const rest = apps.filter((a) => a !== feat);
-  const sig = appsSig(rest) + '#' + d.sections.map((s) => `${s.id}:${s.title}`).join('|');
-  if (host.dataset.sig === sig) return;
-  host.dataset.sig = sig;
-  host.innerHTML = d.sections.map((sec) => {
-    const list = rest.filter((a) => (a.category || 'ours') === sec.id);
-    if (!list.length) return '';
-    const dup = feat && sec.id === 'ours' ? cardHtml({ ...feat, kind: feat.tag || t('tag_start'), desc: t('dup_desc') }, ' feat-dup') : '';   // FEAT-DUP 04.12
-    return `<div class="grp">${sec.id === 'ours' ? '' : `<h3 class="grp-h">${esc(sec.title)}</h3>`}<div class="grid">${dup}${list.map((x) => cardHtml(x)).join('')}</div></div>`;
-  }).join('');
+  const apps = visibleApps();
+  const sig = appsSig(apps);
+  if (host.dataset.sig !== sig) { host.dataset.sig = sig; host.innerHTML = apps.map((a, i) => cardHtml(a, i === 0)).join(''); }
+  paintCounts();
+  applyFilter();
 }
 
-/** Плавное появление блоков ниже первого экрана (без reduced-motion). */
-function initReveal(): void {
-  (window as unknown as { __rvOk?: boolean }).__rvOk = true;
-  const els = Array.from(document.querySelectorAll('.rv:not(.in)'));
-  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (reduce || !('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('in')); return; }
-  const io = new IntersectionObserver((ents) => {
-    for (const e of ents) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-  }, { rootMargin: '0px 0px -6% 0px', threshold: 0.01 });
-  els.forEach((e) => io.observe(e));
-  // запасной путь: что уже на экране — показать сразу
-  requestAnimationFrame(() => els.forEach((e) => { const r = e.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) e.classList.add('in'); }));
+/* Вкладки и поиск: карточки не перерисовываем, лишние прячем; первая видимая без поиска — большая. */
+let tab = 'all';
+function applyFilter(): void {
+  const q = ((document.getElementById('find') as HTMLInputElement | null)?.value || '').trim().toLowerCase();
+  const by = new Map(visibleApps().map((a) => [a.id, a]));
+  let shown = 0;
+  document.querySelectorAll<HTMLElement>('#games-grid > [data-card]').forEach((el) => {
+    const a = by.get(el.dataset.game || '');
+    const ok = !!a && (tab === 'all' || (a.group || 'serv') === tab) && (!q || `${a.name} ${a.id} ${a.kind || ''} ${a.desc || ''} ${a.long || ''}`.toLowerCase().includes(q));
+    el.hidden = !ok;
+    el.classList.toggle('big', ok && !q && shown === 0);
+    if (ok) shown++;
+  });
+  const none = document.getElementById('none'); if (none) none.hidden = shown > 0;
+  document.querySelectorAll<HTMLElement>('#tabs [data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
+}
+
+/* Карточка проекта: кадры, описание, кнопка запуска. */
+let sheetFocus: HTMLElement | null = null;
+/** Показать готовую разметку в том же окне, что и карточка проекта. */
+function showSheet(html: string): void {
+  const el = document.getElementById('sheet'); const box = document.getElementById('sheet-in');
+  if (!el || !box) return;
+  const was = el.classList.contains('open');
+  box.innerHTML = html;
+  if (!was) sheetFocus = document.activeElement as HTMLElement | null;
+  el.hidden = false; el.setAttribute('aria-hidden', 'false');
+  (el.firstElementChild as HTMLElement).scrollTop = 0;
+  requestAnimationFrame(() => { el.classList.add('open'); el.querySelector<HTMLElement>('[data-sheet-close]')?.focus({ preventScroll: true }); });
+  try { wa()?.BackButton?.show?.(); } catch { /* */ }
+}
+function closeSheet(): void {
+  const el = document.getElementById('sheet');
+  if (!el || !el.classList.contains('open')) return;
+  el.classList.remove('open'); el.setAttribute('aria-hidden', 'true');
+  window.setTimeout(() => { if (!el.classList.contains('open')) el.hidden = true; }, 220);
+  try { wa()?.BackButton?.hide?.(); } catch { /* */ }
+  sheetFocus?.focus?.({ preventScroll: true });
+}
+function openSheet(id: string): void {
+  const a = visibleApps().find((x) => x.id === id);
+  const el = document.getElementById('sheet'); const box = document.getElementById('sheet-in');
+  if (!a || !el || !box) { openProject(id); return; }
+  const shots = a.shots || [];
+  box.innerHTML = (shots.length ? `<div class="shots${shots.length > 1 ? ' many' : ''}">${shots.map((s) => `<img src="${esc(s)}-800.webp" width="800" height="450" alt="" decoding="async" />`).join('')}</div>` : '')
+    + `<div class="in"><h2 id="sheet-h">${esc(a.name)}</h2>${a.kind ? `<p class="k">${esc(a.kind)}</p>` : ''}<p>${esc(a.long || a.desc || '')}</p><button type="button" class="btn btn-gold go" data-game="${esc(a.id)}">${esc(t(a.group === 'games' ? 'act_play' : 'act_open'))}</button></div>`;
+  sheetFocus = document.activeElement as HTMLElement | null;
+  el.hidden = false; el.setAttribute('aria-hidden', 'false');
+  (el.firstElementChild as HTMLElement).scrollTop = 0;
+  requestAnimationFrame(() => { el.classList.add('open'); box.querySelector<HTMLElement>('.go')?.focus({ preventScroll: true }); });
+  try { wa()?.BackButton?.show?.(); } catch { /* */ }
+}
+
+/** Цвета как в Telegram: светлая или тёмная тема, шапка приложения того же цвета. */
+function applyTheme(): void {
+  const tg = wa(); const cl = document.documentElement.classList;
+  if ((tg as { initData?: string } | undefined)?.initData && tg?.colorScheme) cl.toggle('dk', tg.colorScheme === 'dark');
+  const c = cl.contains('dk') ? '#15171a' : '#ffffff';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c);
+  try { tg?.setHeaderColor?.(c); tg?.setBackgroundColor?.(c); tg?.setBottomBarColor?.(c); } catch { /* */ }
 }
 
 /**
  * DIRECT-0412 (Олег 04.12.2026): первый вход в проект — через бота (?start=ref…, чтобы засчитался реферал),
  * следующие — сразу в Mini App (поле direct в apps.json, обычно t.me/<бот>?startapp=…), минуя чат бота.
- * Отметка «уже заходил» — localStorage по аккаунту Telegram и проекту.
+ * Отметка «уже заходил»: сервер друзей (peopleKnows) или localStorage по аккаунту Telegram и проекту.
  */
 /** OPENS-0412: отметка для утренней сводки Олегу (кто в какой проект зашёл из витрины). Тихо, не мешает переходу. */
 function markOpen(game: string): void {
@@ -111,17 +144,24 @@ function markOpen(game: string): void {
   } catch { /* */ }
 }
 
+const openedKey = (id: string): string => `surv:opened:${id}:${myTgId() || 'anon'}`;
+/** Человек в этом проекте уже был. */
+function been(id: string): boolean { if (peopleKnows(id)) return true; try { return !!localStorage.getItem(openedKey(id)); } catch { return false; } }
+/** Был и есть прямой вход: обложка открывает игру сразу, без карточки с описанием. */
+function straight(id: string): boolean { const a = appsData().apps.find((x) => x.id === id); return !!a && (!!a.direct || a.link.includes('startapp=')) && been(id); }
+
+let ready = false;
+let pending: (() => void) | null = null;
 function openProject(id: string, bot = false): void {
-  markOpen(id);
+  if (!ready) { pending = () => openProject(id, bot); return; }
+  const was = been(id);
+  markOpen(id); peoplePlay(id, bot);
   const ref = refCode();
   if (bot) { openGameLink(botLink(id, ref)); return; }   // долгое нажатие: чат бота; отметку «заходил» не ставим — обычное нажатие работает как раньше
   const app = appsData().apps.find((a) => a.id === id);
-  const me = myTgId();
-  const key = `surv:opened:${id}:${me || 'anon'}`;
-  let was = false; try { was = !!localStorage.getItem(key); } catch { /* */ }
   if (app?.direct && was) { openGameLink(app.direct.split('{ref}').join(/^\d{3,}$/.test(ref) ? ref : '<ADMIN_TG_ID>')); return; }
   openGameLink(buildGameLink(id, ref));
-  try { localStorage.setItem(key, String(Date.now())); } catch { /* */ }
+  try { localStorage.setItem(openedKey(id), String(Date.now())); } catch { /* */ }
 }
 
 function haptic(kind = 'light'): void { try { wa()?.HapticFeedback?.impactOccurred?.(kind); } catch { /* */ } }
@@ -160,29 +200,45 @@ function initLongPress(): void {
   });
 }
 
+/** Нажатия, вкладки и поиск работают сразу, не дожидаясь telegram-web-app.js. */
+export function initUi(): void {
+  applyTheme();
+  initLongPress();
+  document.getElementById('find')?.addEventListener('input', applyFilter);
+  document.getElementById('tabs')?.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('[data-tab]') as HTMLElement | null;
+    if (b) { tab = b.dataset.tab || 'all'; haptic(); applyFilter(); }
+  });
+  document.getElementById('sheet')?.addEventListener('click', (e) => { const x = e.target as HTMLElement; if (x.id === 'sheet' || x.closest('[data-sheet-close]')) closeSheet(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+  // один обработчик на всю страницу: карточки (data-card), запуск проекта (data-game) и ссылки сообщества (data-url)
+  document.addEventListener('click', (e) => {
+    const el = e.target as HTMLElement;
+    if (el.closest('#my-nft')) return;   // у «Мои NFT» свой обработчик
+    const g = el.closest('[data-game]') as HTMLElement | null;
+    if (g) { e.preventDefault(); haptic(); if (g.hasAttribute('data-card') && !straight(g.dataset.game || '')) openSheet(g.dataset.game || ''); else openProject(g.dataset.game || ''); return; }
+    const u = el.closest('[data-url]') as HTMLElement | null;
+    if (u && u.dataset.url) { e.preventDefault(); haptic(); openGameLink(u.dataset.url); }
+  });
+}
+
 export function startLobby(): void {
   const tg = wa();
-  try { tg?.ready?.(); tg?.expand?.(); tg?.disableVerticalSwipes?.(); tg?.setHeaderColor?.('#060912'); tg?.setBackgroundColor?.('#060912'); tg?.setBottomBarColor?.('#060912'); } catch { /* */ }
+  try { tg?.ready?.(); tg?.expand?.(); tg?.disableVerticalSwipes?.(); } catch { /* */ }
+  applyTheme();
+  try { tg?.onEvent?.('themeChanged', applyTheme); tg?.BackButton?.onClick?.(closeSheet); } catch { /* */ }
   renderHeader();
   { const nm = document.getElementById('pc-name'); if (nm && nm.textContent === '…') nm.textContent = t('guest'); }
   renderApps();
-  initReveal();
-  initLongPress();
-  // один обработчик на всю страницу: карточки проектов (data-game) и ссылки сообщества (data-url)
-  document.addEventListener('click', (e) => {
-    const t = e.target as HTMLElement;
-    if (t.closest('#my-nft')) return;   // у «Мои NFT» свой обработчик
-    const g = t.closest('[data-game]') as HTMLElement | null;
-    if (g) { e.preventDefault(); haptic(); openProject(g.dataset.game || ''); return; }
-    const u = t.closest('[data-url]') as HTMLElement | null;
-    if (u && u.dataset.url) { e.preventDefault(); haptic(); openGameLink(u.dataset.url); }
-  });
-  document.addEventListener('keydown', (e) => { const g = (e.target as HTMLElement).closest?.('article[data-game]') as HTMLElement | null; if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openProject(g.dataset.game || ''); } });
-  void loadApps().then(() => { renderApps(); initReveal(); });
+  ready = true;
+  if (pending) { const p = pending; pending = null; p(); }
+  void loadApps().then(() => { renderApps(); });
   void syncInviter().catch(() => { /* */ });
   window.setTimeout(() => markOpen('_lobby'), 1500);   // OPENS-0412: вход в витрину (после загрузки telegram-web-app.js)
   try { initWalletLite(); } catch { /* */ }
   try { initProfileSkin(); } catch { /* */ }
   try { initMyNft(); } catch { /* */ }
   try { initInvite(); } catch { /* */ }
+  document.getElementById('me-btn')?.addEventListener('click', openMe);
+  try { initPeople({ show: showSheet, haptic }); } catch { /* */ }
 }
